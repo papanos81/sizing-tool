@@ -1,0 +1,9 @@
+fastapi
+uvicorn[standard]
+sqlalchemy[asyncio]
+asyncpg
+alembic
+mediapipe
+opencv-python-headless
+numpy
+python-multipart

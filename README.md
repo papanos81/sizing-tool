@@ -1,0 +1,52 @@
+# Sizing Tool — MM-Based Face Sizing & Sunglasses Fit Matching
+
+A web-based tool that measures a user's face dimensions from photos (using a
+reference card for scale) and matches them against a sunglasses catalog's
+physical fit specs, returning a fit tag ("Great fit" / "Fits, with a note" /
+"Wear with caution") per product.
+
+## Why
+
+Independent eyewear sellers see high return rates because frames look right
+on screen but don't fit in reality. This tool closes the gap between
+"how does it look" (try-on) and "what are my actual measurements"
+(fit accuracy) — using a phone camera and a standard card, no special
+hardware required.
+
+## Architecture
+
+```
+sizing-tool/
+├── frontend/     # Camera capture UI (JS), client-side pre-checks, try-on
+├── backend/      # FastAPI service: card/face detection, mm calculation,
+│                 # fit scoring, catalog matching (SQLAlchemy + PostgreSQL)
+├── docs/         # Architecture decisions, API contracts, data model
+└── .github/      # CI workflows (path-filtered per package)
+```
+
+## How it works (high level)
+
+1. **Capture**: user takes a front-facing photo and a side-profile photo,
+   each holding a standard card (85.60 × 53.98mm) for scale.
+2. **Measure**: backend detects the card (OpenCV) to establish a
+   pixels-per-mm ratio, detects face landmarks (MediaPipe) to compute
+   IPD, face width, bridge width, and temple length in mm.
+3. **Match**: user searches sunglasses by category; results are scored
+   against their mm profile and tagged by fit, sorted best-first
+   (soft-rank — nothing is hidden).
+4. **Try-on**: pre-filtered candidates are rendered at true scale.
+
+See `docs/` for detailed design decisions.
+
+## Stack
+
+- **Frontend**: JS/HTML camera capture (MediaPipe + opencv.js for
+  client-side pre-checks), framework TBD
+- **Backend**: FastAPI, MediaPipe, OpenCV, SQLAlchemy (async), PostgreSQL,
+  Alembic for migrations
+- **Deploy**: TBD
+
+## Status
+
+Early build — see the GitHub Project board and Issues for current progress
+and roadmap.
