@@ -64,6 +64,23 @@ details ol{padding-left:20px;margin:8px 0 0}
 details li{margin:6px 0;font-size:15px}
 textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:8px}
 .sample{font-size:13px;color:var(--mute);margin:0 0 4px}
+.photo{margin-bottom:16px}
+.photo summary{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.h2{font:600 20px "Space Grotesk",Inter,sans-serif}
+.steps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;margin-top:8px}
+.step h3{font:600 16px "Space Grotesk",Inter,sans-serif;margin:0 0 8px}
+.file{display:inline-flex;gap:8px;align-items:center;font-weight:600;color:var(--cob);cursor:pointer;margin:0}
+.file input{width:auto;max-width:100%;font-size:14px}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+button.sm{min-height:36px;padding:6px 10px;font-size:13px}
+button.on{background:var(--cob);color:#fff;border-color:var(--cob)}
+.status{font-size:14px;color:var(--mute);margin:8px 0}
+.shot canvas{display:block;width:100%;height:auto;border-radius:8px;border:1px solid var(--line);cursor:crosshair;touch-action:manipulation}
+table.res{border-collapse:collapse;width:100%;font-size:14px;margin-top:14px}
+.res th,.res td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.res td.n{font-variant-numeric:tabular-nums}
+.warn{color:var(--r);font-size:14px;padding-left:18px}
+@media(max-width:700px){.steps{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:860px){main{display:flex;flex-direction:column;gap:16px}aside{display:contents}#me{order:1}section{order:2}#add{order:3}aside>div.panel{order:4}.panel+.panel{margin-top:0}.agree{text-align:left}}
 @media(max-width:560px){.gauges{grid-template-columns:minmax(0,1fr);gap:10px}}
 </style>
@@ -128,6 +145,37 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;border:1px
   </aside>
 
   <section aria-label="Frames">
+    <details class="panel photo" id="photo">
+      <summary><span class="h2">Measure from photos</span> <span class="meta">beta · photos stay on your device</span></summary>
+      <p class="meta">Hold a bank card flat against your forehead, long edge level. Look straight at the camera from about 50 cm, in good light. Without the card, the scale comes from your iris, which is less precise.</p>
+      <div class="steps">
+        <div class="step">
+          <h3>1 · Front photo</h3>
+          <label class="file"><input type="file" id="frontFile" accept="image/*"> Choose or take a front photo</label>
+          <div class="tools" id="frontTools" hidden>
+            <button type="button" class="ghost sm" data-mode="card">Tap card ends</button>
+            <button type="button" class="ghost sm" data-mode="face">Re-tap face edges</button>
+            <button type="button" class="ghost sm" data-mode="nose">Re-tap nose sides</button>
+            <button type="button" class="ghost sm" data-mode="pupils">Re-tap pupils</button>
+          </div>
+          <p class="status" id="frontStatus"></p>
+          <div class="shot"><canvas id="frontCanvas" hidden></canvas></div>
+        </div>
+        <div class="step">
+          <h3>2 · Side photo <span class="meta">optional, for temples</span></h3>
+          <label class="file"><input type="file" id="sideFile" accept="image/*"> Choose or take a side photo</label>
+          <div class="tools" id="sideTools" hidden>
+            <button type="button" class="ghost sm" data-smode="card">Tap card ends</button>
+            <button type="button" class="ghost sm" data-smode="reach">Tap eye corner, then top of ear</button>
+          </div>
+          <p class="status" id="sideStatus">Card flat against the side of your head, in the same plane as your ear.</p>
+          <div class="shot"><canvas id="sideCanvas" hidden></canvas></div>
+        </div>
+      </div>
+      <div class="scroll"><table class="res" id="photoRes" hidden></table></div>
+      <ul class="warn" id="photoWarn"></ul>
+      <p><button type="button" id="usePhoto" hidden>Use these values</button></p>
+    </details>
     <p class="sample" id="frSample">Sample frames. Add your own and delete these.</p>
     <div class="board" id="board"></div>
   </section>
@@ -135,6 +183,7 @@ textarea{width:100%;min-height:120px;font:13px ui-monospace,monospace;border:1px
 
 <script type="module">
 import { DEFAULTS, scoreFit, rankProducts, parseSizeCode, estimateFrameWidth } from "./scoring.js";
+import { loadImage, detectFront, cropToFace, frontMeasurements, sideMeasurement } from "./measure.js";
 {
 const KEY = "fit-tester-v1";
 const FIELDS = ["face_width_mm", "nose_width_mm", "ear_reach_mm", "ipd_mm"];
@@ -288,6 +337,141 @@ $("reset").addEventListener("click", () => { state = clone(SAMPLE); fillMe(); re
 $("copy").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText($("out").value); $("copied").hidden = false; setTimeout(() => ($("copied").hidden = true), 1500); }
   catch { $("out").select(); }
+});
+
+// ---------------------------------------------------------- photo measuring
+const photo = { front: null, frontImg: null, card: [], side: { img: null, card: [], eye: null, ear: null }, mode: null, smode: null, tmp: [] };
+const COLORS = { card: "#1240e0", face: "#d4321f", nose: "#d98a00", pupils: "#1d9a55", reach: "#d4321f" };
+const fmt = (v) => (v == null ? "–" : `${v.toFixed(1)} mm`);
+
+function drawShot(canvas, img, sets) {
+  canvas.width = img.width; canvas.height = img.height; canvas.hidden = false;
+  const g = canvas.getContext("2d");
+  g.drawImage(img, 0, 0);
+  const r = Math.max(4, img.width / 160);
+  for (const [pts, color] of sets) {
+    if (!pts || !pts.length) continue;
+    g.strokeStyle = g.fillStyle = color; g.lineWidth = r / 2;
+    if (pts.length === 2) { g.beginPath(); g.moveTo(pts[0].x, pts[0].y); g.lineTo(pts[1].x, pts[1].y); g.stroke(); }
+    for (const p of pts) { g.beginPath(); g.arc(p.x, p.y, r, 0, 7); g.fill(); }
+  }
+}
+
+function tapPoint(canvas, e) {
+  const b = canvas.getBoundingClientRect();
+  return { x: (e.clientX - b.left) * canvas.width / b.width, y: (e.clientY - b.top) * canvas.height / b.height };
+}
+
+function photoRender() {
+  if (photo.frontImg) {
+    const p = photo.front?.points || {};
+    drawShot($("frontCanvas"), photo.frontImg, [[photo.card, COLORS.card], [p.face, COLORS.face], [p.nose, COLORS.nose], [p.pupils, COLORS.pupils], [photo.tmp, "#000"]]);
+  }
+  const s = photo.side;
+  if (s.img) drawShot($("sideCanvas"), s.img, [[s.card, COLORS.card], [[s.eye, s.ear].filter(Boolean), COLORS.reach], [photo.stmp, "#000"]]);
+  for (const b of document.querySelectorAll("[data-mode]")) b.classList.toggle("on", b.dataset.mode === photo.mode);
+  for (const b of document.querySelectorAll("[data-smode]")) b.classList.toggle("on", b.dataset.smode === photo.smode);
+
+  const m = photo.front ? frontMeasurements(photo.front, photo.card) : null;
+  const reach = sideMeasurement(s.card, s.eye, s.ear);
+  photo.result = m && m.face_width_mm ? { ...m, ear_reach_mm: reach } : null;
+  const rows = [];
+  if (m && m.face_width_mm) {
+    const byIris = m.scales.iris ? frontMeasurements({ ...photo.front }, []) : null;
+    const byCard = m.scales.card ? m : null;
+    for (const [k, label] of [["face_width_mm", "Face width"], ["nose_width_mm", "Nose width"], ["ipd_mm", "Pupil distance"]]) {
+      rows.push(`<tr><td>${label}</td><td class="n">${fmt(byCard?.[k])}</td><td class="n">${fmt(byIris?.[k])}</td><td class="n"><b>${fmt(m[k])}</b></td></tr>`);
+    }
+  }
+  if (reach != null) rows.push(`<tr><td>Ear reach</td><td class="n">${fmt(reach)}</td><td class="n">–</td><td class="n"><b>${fmt(reach)}</b></td></tr>`);
+  $("photoRes").hidden = !rows.length;
+  $("photoRes").innerHTML = rows.length ? `<thead><tr><th>Measurement</th><th>Card scale</th><th>Iris scale</th><th>Used</th></tr></thead><tbody>${rows.join("")}</tbody>` : "";
+  const warns = [...(m?.warnings || [])];
+  if (reach != null && (reach < 80 || reach > 130)) warns.push("Ear reach is outside the usual range (about 90-115 mm). Check the side taps.");
+  $("photoWarn").innerHTML = warns.map((w) => `<li>${esc(w)}</li>`).join("");
+  $("usePhoto").hidden = !photo.result;
+}
+
+const PROMPTS = {
+  card: "Tap the two ends of the card's long edge.",
+  face: "Tap the left, then the right edge of your face at eye level.",
+  nose: "Tap the two sides of your nose where the pads sit.",
+  pupils: "Tap the centre of each pupil.",
+};
+
+$("frontFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  $("frontStatus").textContent = "Loading the face model and finding your face…";
+  try {
+    photo.frontImg = await loadImage(file); photo.front = null; photo.card = []; photo.tmp = []; photo.mode = null;
+    photoRender();
+    const f = await detectFront(photo.frontImg);
+    if (!f) { $("frontStatus").textContent = "No face found. Try a straight-on photo with your whole face visible."; return; }
+    const cropped = cropToFace(photo.frontImg, f);
+    photo.frontImg = cropped.canvas; photo.front = cropped.front; $("frontTools").hidden = false;
+    photo.mode = "card";
+    $("frontStatus").textContent = "Face found. " + PROMPTS.card + " Skip this if there's no card; the iris sets the scale.";
+  } catch (err) {
+    const gl = (() => { try { return !!document.createElement("canvas").getContext("webgl2"); } catch { return false; } })();
+    $("frontStatus").textContent = gl
+      ? `Couldn't measure this photo: ${err.message}`
+      : "This browser has graphics acceleration (WebGL) turned off, which the face model needs. Try another browser, or turn hardware acceleration on.";
+  }
+  photoRender();
+});
+
+$("frontTools").addEventListener("click", (e) => {
+  const m = e.target.dataset.mode; if (!m) return;
+  photo.mode = photo.mode === m ? null : m; photo.tmp = [];
+  $("frontStatus").textContent = photo.mode ? PROMPTS[photo.mode] : "Done.";
+  photoRender();
+});
+
+$("frontCanvas").addEventListener("click", (e) => {
+  if (!photo.mode || !photo.front) return;
+  photo.tmp.push(tapPoint($("frontCanvas"), e));
+  if (photo.tmp.length === 2) {
+    if (photo.mode === "card") photo.card = photo.tmp;
+    else photo.front.points[photo.mode] = photo.tmp;
+    photo.tmp = []; photo.mode = null;
+    $("frontStatus").textContent = "Updated. Re-tap any points that look off.";
+  }
+  photoRender();
+});
+
+$("sideFile").addEventListener("change", async (e) => {
+  const file = e.target.files[0]; if (!file) return;
+  photo.side = { img: await loadImage(file), card: [], eye: null, ear: null };
+  photo.stmp = []; photo.smode = "card"; $("sideTools").hidden = false;
+  $("sideStatus").textContent = PROMPTS.card;
+  photoRender();
+});
+
+$("sideTools").addEventListener("click", (e) => {
+  const m = e.target.dataset.smode; if (!m) return;
+  photo.smode = photo.smode === m ? null : m; photo.stmp = [];
+  $("sideStatus").textContent = m === "card" ? PROMPTS.card : "Tap the outer corner of your eye, then where the top of your ear meets your head.";
+  photoRender();
+});
+
+$("sideCanvas").addEventListener("click", (e) => {
+  const s = photo.side; if (!photo.smode || !s.img) return;
+  photo.stmp.push(tapPoint($("sideCanvas"), e));
+  if (photo.stmp.length === 2) {
+    if (photo.smode === "card") { s.card = photo.stmp; photo.smode = "reach"; $("sideStatus").textContent = "Now tap the outer corner of your eye, then the top of your ear."; }
+    else { [s.eye, s.ear] = photo.stmp; photo.smode = null; $("sideStatus").textContent = "Done. Re-tap if a point looks off."; }
+    photo.stmp = [];
+  }
+  photoRender();
+});
+
+$("usePhoto").addEventListener("click", () => {
+  const r = photo.result; if (!r) return;
+  for (const k of ["face_width_mm", "nose_width_mm", "ipd_mm", "ear_reach_mm"]) {
+    if (r[k] != null) state.me[k] = Math.round(r[k] * 2) / 2;
+  }
+  state.sample = false; fillMe(); render();
+  $("me").scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
 fillMe();

@@ -61,3 +61,12 @@ engine agrees. Serve the folder (`python3 -m http.server` inside
 `frontend/fit-tester`) and open it. It uses `scoring.js`, a JavaScript port
 of `backend/app/scoring.py`; `backend/tests/test_js_parity.py` fails if the
 two ever disagree.
+
+The page's **Measure from photos** panel is a stopgap until the iPhone depth
+app: MediaPipe Face Mesh (loaded from jsDelivr, or from a `mediapipe/` folder
+next to the page) finds pupils, irises, face edges and nose sides in a front
+photo. Scale comes from a bank card held flat on the forehead (tap its long
+edge, 85.60 mm) or, without one, from the iris (~11.7 mm). The side photo is
+tap-only, for ear reach. Every point can be re-tapped; photos never leave the
+browser. Landmark choices (face edges 234/454, nose 188/412) still need
+checking against calliper measurements.
