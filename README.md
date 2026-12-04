@@ -30,7 +30,8 @@ sizing-tool/
    each holding a standard card (85.60 × 53.98mm) for scale.
 2. **Measure**: backend detects the card (OpenCV) to establish a
    pixels-per-mm ratio, detects face landmarks (MediaPipe) to compute
-   IPD, face width, bridge width, and temple length in mm.
+   IPD, face width, nose width at pad height, and ear reach (hinge to
+   top of ear) in mm.
 3. **Match**: user searches sunglasses by category; results are scored
    against their mm profile and tagged by fit, sorted best-first
    (soft-rank — nothing is hidden).

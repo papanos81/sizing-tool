@@ -2,13 +2,18 @@ name: CI
 
 on:
   pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
   push:
     branches: [main]
+    paths:
+      - "backend/**"
+      - ".github/workflows/ci.yml"
 
 jobs:
   backend:
     runs-on: ubuntu-latest
-    if: contains(github.event.pull_request.changed_files, 'backend') || github.event_name == 'push'
     defaults:
       run:
         working-directory: backend
@@ -17,17 +22,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: pip install -r requirements.txt
-      - run: pytest || true  # placeholder until tests exist
+          cache: pip
+          cache-dependency-path: backend/requirements-dev.txt
+      - run: pip install -r requirements-dev.txt
+      # No "|| true": a failing test must fail the build.
+      - run: pytest -q
 
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-      - run: echo "frontend CI placeholder — add once framework is chosen"
+  # Frontend job comes back once a framework is chosen.

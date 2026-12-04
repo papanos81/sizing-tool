@@ -14,9 +14,9 @@ Labels suggested per issue: `backend` / `frontend` / `data-model` /
       for reference card, returns 4 corners
 - [ ] `backend` Implement scale calculation (px-per-mm) from card corners
 - [ ] `backend` Integrate MediaPipe Face Mesh for front-photo landmarks
-      (IPD, face width, bridge width)
+      (IPD, face width, nose width at pad height)
 - [ ] `backend` `decision-needed` Integrate side-profile landmark
-      detection for temple length (test MediaPipe accuracy on
+      detection for ear reach, hinge point to top of ear (test MediaPipe accuracy on
       non-frontal faces; handle hair/ear occlusion)
 - [ ] `backend` Build `POST /api/measure` endpoint (front + side capture
       modes) with structured error reasons (card not found, face not
@@ -35,10 +35,11 @@ Labels suggested per issue: `backend` / `frontend` / `data-model` /
 
 - [ ] `backend` `data-model` Implement `Product` catalog schema +
       seed/import script for initial catalog data
-- [ ] `backend` Implement `score_fit()` (worst-dimension-wins, relative
-      frame-width tolerance, fixed bridge/temple tolerances)
-- [ ] `backend` Implement `search_and_score()` — category filter + loose
-      DB pre-filter + Python scoring + sort
+- [x] `backend` Implement `score_fit()` (agreed tag rules incl. two-ambers →
+      caution, relative frame-width tolerance, fixed bridge/temple tolerances,
+      reasons with direction, lens note, input validation)
+- [ ] `backend` Implement `search_and_score()` — category filter (no fit
+      pre-filter) + `rank_products()` for scoring and sorting
 - [ ] `backend` Build `GET /api/search` endpoint (category + user_id →
       tagged, sorted product list)
 - [ ] `frontend` Build category browse/search UI
