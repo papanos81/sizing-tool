@@ -4,11 +4,13 @@ on:
   pull_request:
     paths:
       - "backend/**"
+      - "frontend/fit-tester/**"
       - ".github/workflows/ci.yml"
   push:
     branches: [main]
     paths:
       - "backend/**"
+      - "frontend/fit-tester/**"
       - ".github/workflows/ci.yml"
 
 jobs:

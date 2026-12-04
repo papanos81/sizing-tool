@@ -47,7 +47,7 @@ TEMPLE_BEHIND_EAR_MM = 35.0
 
 # Lens note: compare the frame's optical centre distance (lens + bridge) with
 # the user's IPD. Placeholders, purely cosmetic, tune during validation.
-LENS_WIDE_OFFSET_MM = 10.0
+LENS_WIDE_OFFSET_MM = 15.0
 LENS_NARROW_OFFSET_MM = 0.0
 
 # Float tolerance so values that sit exactly on a band edge (e.g. 2.0 %) are

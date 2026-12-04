@@ -51,3 +51,13 @@ See `docs/` for detailed design decisions.
 
 Early build — see the GitHub Project board and Issues for current progress
 and roadmap.
+
+## Fit tester (no camera needed)
+
+`frontend/fit-tester/index.html` is a browser page for checking the fit
+engine by hand: type in calliper measurements of your face and the size
+printed inside frames you own, rate how each one feels, and see whether the
+engine agrees. Serve the folder (`python3 -m http.server` inside
+`frontend/fit-tester`) and open it. It uses `scoring.js`, a JavaScript port
+of `backend/app/scoring.py`; `backend/tests/test_js_parity.py` fails if the
+two ever disagree.

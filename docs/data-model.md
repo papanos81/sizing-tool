@@ -68,7 +68,7 @@ placeholders until tuned with real fit data.
 - **Reasons**: every non-green dimension, worst first, with direction
   (wide / narrow, long / short) and the signed difference in mm.
 - **Lens width**: separate cosmetic note, never part of the tag.
-  `lens + bridge − IPD` above 10 mm → "runs wide", below 0 mm → "runs
+  `lens + bridge − IPD` above 15 mm → "runs wide", below 0 mm → "runs
   narrow" (placeholder thresholds).
 - **Validation**: missing, non-numeric or implausible values (e.g. cm
   instead of mm) raise an error instead of being scored.

@@ -164,7 +164,7 @@ def test_lens_width_never_changes_tag():
         assert score_fit(user(), prod(lens_width_mm=lens))["tag"] == GREAT
 
 
-@pytest.mark.parametrize("lens,note", [(52.0, None), (60.0, "runs wide"), (40.0, "runs narrow")])
+@pytest.mark.parametrize("lens,note", [(52.0, None), (62.0, "runs wide"), (40.0, "runs narrow")])
 def test_lens_note(lens, note):
     assert score_fit(user(), prod(lens_width_mm=lens))["lens_note"] == note
 
