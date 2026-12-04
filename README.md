@@ -30,7 +30,8 @@ sizing-tool/
    each holding a standard card (85.60 × 53.98mm) for scale.
 2. **Measure**: backend detects the card (OpenCV) to establish a
    pixels-per-mm ratio, detects face landmarks (MediaPipe) to compute
-   IPD, face width, bridge width, and temple length in mm.
+   IPD, face width, nose width at pad height, and ear reach (hinge to
+   top of ear) in mm.
 3. **Match**: user searches sunglasses by category; results are scored
    against their mm profile and tagged by fit, sorted best-first
    (soft-rank — nothing is hidden).
@@ -50,3 +51,22 @@ See `docs/` for detailed design decisions.
 
 Early build — see the GitHub Project board and Issues for current progress
 and roadmap.
+
+## Fit tester (no camera needed)
+
+`frontend/fit-tester/index.html` is a browser page for checking the fit
+engine by hand: type in calliper measurements of your face and the size
+printed inside frames you own, rate how each one feels, and see whether the
+engine agrees. Serve the folder (`python3 -m http.server` inside
+`frontend/fit-tester`) and open it. It uses `scoring.js`, a JavaScript port
+of `backend/app/scoring.py`; `backend/tests/test_js_parity.py` fails if the
+two ever disagree.
+
+The page's **Measure from photos** panel is a stopgap until the iPhone depth
+app: MediaPipe Face Mesh (loaded from jsDelivr, or from a `mediapipe/` folder
+next to the page) finds pupils, irises, face edges and nose sides in a front
+photo. Scale comes from a bank card held flat on the forehead (tap its long
+edge, 85.60 mm) or, without one, from the iris (~11.7 mm). The side photo is
+tap-only, for ear reach. Every point can be re-tapped; photos never leave the
+browser. Landmark choices (face edges 234/454, nose 188/412) still need
+checking against calliper measurements.
